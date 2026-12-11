@@ -1,0 +1,39 @@
+# Local runtime state, never commit
+local/
+runtime/
+logs/
+*.log
+
+# Databases and state
+*.db
+*.sqlite
+*.sqlite3
+*.db-journal
+*.db-wal
+
+# Credentials / secrets — receiver reads these from local/ or runtime/
+credentials*
+*token*
+*.pem
+*.key
+*.p12
+config.local.*
+receiver/token.txt
+
+# Build artifacts
+*.bar
+build/
+dist/
+*.o
+*.so.bak
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Vendored reference repos (clone lại khi cần, không track)
+ref/
+
+# Toolchain caches
+.tmp/

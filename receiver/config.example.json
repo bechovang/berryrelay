@@ -1,0 +1,18 @@
+{
+  "_comment": "Copy to receiver/config.json on the Q20 (runtime/, gitignored). Generate token with: python -c \"import secrets;print(secrets.token_urlsafe(32))\"",
+  "bind_ip": "0.0.0.0",
+  "port": 8080,
+  "token": "REPLACE_WITH_RANDOM_32_BYTE_TOKEN",
+  "max_body": 65536,
+  "request_timeout": 10,
+  "rate_limit_per_min": 30,
+  "history_path": "runtime/history.jsonl",
+  "history_max_bytes": 2097152,
+  "package_filter": [],
+  "android_pull": {
+    "host": "192.168.43.1",
+    "port": 8787,
+    "token": "",
+    "limit": 100
+  }
+}
