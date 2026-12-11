@@ -20,7 +20,9 @@ def post(host, port, path, body, token, expect, label):
     if token is not None:
         hdrs["Authorization"] = "Bearer " + token
     try:
-        conn.request("POST", path, body=body, headers=hdrs)
+        conn.request("POST", path,
+                     body=body.encode("utf-8") if isinstance(body, str) else body,
+                     headers=hdrs)
         resp = conn.getresponse()
         code = resp.status
         data = resp.read().decode("utf-8", "replace")

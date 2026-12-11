@@ -1,130 +1,111 @@
 #!/usr/bin/env python3
-"""BerryRelay deploy/start/stop/status over root SSH (AutoRoot kit).
+"""BerryRelay deploy/status over root SSH (AutoRoot kit) — Phase 0 layout.
 
-Reuses the q20-toolkit SSH setup: ssh_config from the AutoRoot root-kit,
-root@169.254.0.1 over USB (BindAddress 169.254.0.2).
+Runtime lives INSIDE the Term49 sandbox:
+  /accounts/1000/appdata/com.example.Term49.gYABgFEqMSpja5S6kL.DWpWmq50/data/berryrelay
+
+BB10 exec policy (verified 2026-12-11):
+  - SSH root CANNOT exec binaries from /tmp, /var, /apps (EPERM), and the
+    system python3.2 is a hardened build that refuses -c and script files
+    for euid 0. Therefore START happens inside Term49 (owner runs
+    `cd ~/berryrelay && ./start.sh`); this script only deploys files and
+    reads status via file reads + tar/scp. Do NOT attempt exec from SSH.
+
+QNX userland has no nohup/wget/head/printf — do not use them here.
 
 Usage:
-  py scripts/brr.py deploy     # scp receiver + runtime config to Q20
-  py scripts/brr.py start      # selftest, then start receiver (nohup)
-  py scripts/brr.py stop       # kill by pidfile
-  py scripts/brr.py status     # health endpoint + process check
-  py scripts/brr.py pps-test   # one-shot PPS smoke notification
-  py scripts/brr.py push-case <name>   # run a push test case from the PC
-
-Remote layout: /var/berryrelay/  (receiver code + runtime + config)
+  py scripts/brr.py deploy      # push receiver + config + start.sh
+  py scripts/brr.py status      # server.log tail + pid + health counters*
+  py scripts/brr.py log         # full server.log
+  py scripts/brr.py stop-hint   # print the Term49 stop command
+*health counters are read from runtime/state.json (no wget on device).
 """
 
-import json
 import pathlib
 import subprocess
 import sys
-import urllib.request
+import json
 
 KIT = pathlib.Path(r"D:/BB10/bb10-volte/private/root-kit-d4f341ba04ae")
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-REMOTE_DIR = "/var/berryrelay"
-REMOTE_URL = "http://127.0.0.1:8080"   # via SSH port-forward? no — use device-side curl
-HOST_URL = None  # filled when Windows is on the same LAN as Q20
+T49 = ("/accounts/1000/appdata/com.example.Term49.gYABgFEqMSpja5S6kL."
+       "DWpWmq50/data/berryrelay")
 
 
 def ssh_base():
     if not (KIT / "ssh_config").exists():
-        sys.exit("FATAL: ssh_config not found at %s (USB kit not mounted?)"
-                 % KIT)
+        sys.exit("FATAL: ssh_config not found at %s" % KIT)
     return ["ssh", "-F", str(KIT / "ssh_config"),
             "-o", "BindAddress=169.254.0.2", "-o", "ConnectTimeout=8",
             "bb10-root"]
 
 
-def scp_base():
-    return ["scp", "-F", str(KIT / "ssh_config"),
-            "-o", "BindAddress=169.254.0.2", "-q", "-O"]
-
-
-def run(cmd, timeout=30):
+def run(cmd, timeout=60):
     r = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
-    return r.returncode, r.stdout.strip(), r.stderr.strip()
+    return r.returncode, r.stdout, r.stderr
 
 
-def sh(remote_cmd, timeout=30):
+def sh(remote_cmd, timeout=60):
     return run(ssh_base() + [remote_cmd], timeout)
 
 
+def scp_one(local, remote):
+    rc, out, err = run(["scp", "-q", "-O", "-F", str(KIT / "ssh_config"),
+                        "-o", "BindAddress=169.254.0.2", str(local),
+                        "bb10-root:" + remote])
+    if rc != 0:
+        sys.exit("scp failed: %s %s" % (out, err))
+
+
 def deploy():
-    rc, out, err = sh("mkdir -p %s/runtime" % REMOTE_DIR)
+    rc, out, err = sh("mkdir -p %s/runtime" % T49)
     if rc != 0:
         sys.exit("ssh mkdir failed: %s %s" % (out, err))
     for f in ["receiver/berryrelay.py", "receiver/notify.py"]:
-        local = ROOT / f
-        rc, out, err = run(scp_base() + [str(local),
-                                         "bb10-root:%s/%s"
-                                         % (REMOTE_DIR, local.name)])
-        if rc != 0:
-            sys.exit("scp failed: %s %s" % (out, err))
-        print("pushed", local.name)
-    # config: token file stays out of git; generate if missing locally
-    cfg_local = ROOT / "local/berryrelay-config.json"
-    if cfg_local.exists():
-        rc, out, err = run(scp_base() + [str(cfg_local),
-                                         "bb10-root:%s/config.json" % REMOTE_DIR])
-        print("pushed config.json" if rc == 0 else "config scp failed: " + err)
+        scp_one(ROOT / f, "%s/%s" % (T49, pathlib.Path(f).name))
+        print("pushed", pathlib.Path(f).name)
+    cfg = ROOT / "local/berryrelay-config.json"
+    if cfg.exists():
+        scp_one(cfg, "%s/config.json" % T49)
+        print("pushed config.json")
     else:
-        print("NOTE: no local/berryrelay-config.json — copy "
-              "receiver/config.example.json there, set token, re-deploy")
-    print("deploy OK -> %s" % REMOTE_DIR)
-
-
-PY = "/var/berryrelay/../berryrelay-py/python3"
-# Python binary path on device; adjust after Task 2 placement (see docs)
-
-
-def start():
-    rc, out, err = sh("cd %s && %s berryrelay.py selftest config.json"
-                      % (REMOTE_DIR, PY), timeout=20)
-    print("selftest:", out or err)
-    if rc != 0:
-        sys.exit("selftest failed (%d)" % rc)
-    rc, out, err = sh(
-        "cd %s && nohup %s berryrelay.py serve config.json "
-        ">> runtime/server.log 2>&1 & echo $! > runtime/pid"
-        % (REMOTE_DIR, PY), timeout=10)
-    print("start:", out or err)
-    rc, out, err = sh("sleep 1 && kill -0 $(cat %s/runtime/pid) 2>/dev/null "
-                      "&& echo alive || echo dead" % REMOTE_DIR)
-    print(out)
-
-
-def stop():
-    rc, out, err = sh(
-        "if [ -f %s/runtime/pid ]; then kill $(cat %s/runtime/pid) "
-        "2>/dev/null; rm -f %s/runtime/pid; echo stopped; "
-        "else echo not-running; fi" % (REMOTE_DIR, REMOTE_DIR, REMOTE_DIR))
-    print(out or err)
+        print("NOTE: no local/berryrelay-config.json — create from "
+              "receiver/config.example.json, set token, re-deploy")
+    start = ROOT / "local/berryrelay-start.sh"
+    if start.exists():
+        scp_one(start, "%s/start.sh" % T49)
+        rc, out, err = sh("chmod 755 %s/start.sh %s/python3 && "
+                          "chmod -R a+rwX %s" % (T49, T49, T49))
+        print("pushed start.sh; perms:", out or err or "ok")
+    print("DONE. Trên Q20 mở Term49:  cd ~/berryrelay && ./start.sh")
 
 
 def status():
-    rc, out, err = sh("ps -ef | grep -v grep | grep berryrelay.py || "
-                      "echo no-process")
-    print(out)
-    rc, out, err = sh(
-        "wget -q -O- --header='Authorization: Bearer $(cat %s/config.json | "
-        "grep -o '\"token\": \"[^\"]*' | cut -d'\"' -f4)' %s:8080/health "
-        "2>/dev/null || echo health-unreachable" % (REMOTE_DIR, "127.0.0.1"))
+    rc, out, err = sh("cat %s/runtime/server.log 2>/dev/null | tail -5; "
+                      "echo ---STATE---; "
+                      "cat %s/runtime/state.json 2>/dev/null" % (T49, T49))
     print(out or err)
+    try:
+        st = json.loads(out.split("---STATE---")[1])
+        print("counters:", st.get("counters"))
+    except (IndexError, ValueError):
+        print("no state.json (receiver chưa chạy hoặc chưa nhận event)")
+    print("(không có ps/wget trên QNX — process check qua log + counters)")
 
 
-def pps_test():
-    rc, out, err = sh("cd %s && %s berryrelay.py test-pps"
-                      % (REMOTE_DIR, PY), timeout=20)
-    print(out or err)
-    print("-> Xác minh bằng mắt trên Q20 (banner/LED/lockscreen), "
-          "xem docs/phase0-pps-smoke-test.md")
+def log():
+    rc, out, err = sh("cat %s/runtime/server.log 2>/dev/null" % T49)
+    print(out or err or "(empty log)")
+
+
+def stop_hint():
+    print("Trong Term49:  kill $(cat ~/berryrelay/runtime/pid)")
+    print("(không có script stop phía SSH vì không exec được từ SSH)")
 
 
 def main():
-    cmds = {"deploy": deploy, "start": start, "stop": stop,
-            "status": status, "pps-test": pps_test}
+    cmds = {"deploy": deploy, "status": status, "log": log,
+            "stop-hint": stop_hint}
     fn = cmds.get(sys.argv[1] if len(sys.argv) > 1 else "")
     if not fn:
         print(__doc__)

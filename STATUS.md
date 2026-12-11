@@ -1,54 +1,74 @@
 # BerryRelay — STATUS
 
-Cập nhật: 2026-12-11. Phase 0 (Python notification bridge).
+Cập nhật: 2026-12-11 (đêm). Phase 0 — **KPI chính ĐẠT: notification hiện trên Q20 khóa màn hình.**
 
 ## Mục tiêu hiện tại
 
-Một notification từ Android xuất hiện trên Q20 đang khóa màn hình,
-không cần PC làm trung gian.
+Một notification từ Android xuất hiện trên Q20 đang khóa màn hình, không cần PC làm trung gian.
+→ PC → HTTP :8080 → Q20 (receiver Python trong Term49) → PPS → banner lock screen: **XÁC MINH THỰC TẾ**.
 
 ## Quyết định đã chốt
 
-- Android sender: cobanov/notification-relay-webhook (nguyên bản, không fork)
-- Python QNX runtime: PingBerry bundle (MIT, pin `61b57f4`)
+- Android sender: cobanov/notification-relay-webhook (nguyên bản)
+- Python QNX runtime: PingBerry bundle (MIT, pin `61b57f4`) — **chạy trong Term49 sandbox** (xem Blocker E1)
 - Notification: ghi PPS `/pps/services/notify/control`
-- Kiến trúc: HTTP push + pull fallback; không MQTT/cloud/PC trung gian
-- Python có thể là backend production nếu Task 6 chứng minh đủ ổn định
+- HTTP push + pull fallback; không MQTT/cloud/PC trung gian
+- Python có thể là production backend nếu Task 6 chứng minh ổn định
+
+## Kết quả test thực tế (11/12/2026)
+
+### Task 1 — PPS smoke
+| Ngữ cảnh | Write | Notification hiển thị |
+|---|---|---|
+| SSH root (shell echo, 2 writes) | OK (không lỗi) | ❌ **KHÔNG hiện** — message viết bằng 2 lần append bị bỏ qua; bằng chứng: write success ≠ notification hiển thị |
+| Term49 (python, 1 write qua notify.py) | OK | ✅ (toàn bộ 8 notification test hiện) |
+
+### Task 4 — HTTP push (từ PC → 192.168.1.165:8080)
+- **10/10 cases PASS**: english, vietnamese-utf8, dup-1st/2nd (collapse `{"status":"duplicate"}`), update-v1/v2 (update → banner MỚI, không bị nuốt), malformed-json 400, invalid-token 401, oversized 413, hostile-fields (target/targetAction/payloadURI bị bỏ qua)
+- Counters khớp: accepted 6, duplicate 3, rejected 2, **pps_errors 0**
+- Latency HTTP round-trip: ~191ms (LAN Wi-Fi)
+
+### Xác minh bằng mắt (chủ máy, Notification Center)
+- 6/6 mục hiện đúng; **tiếng Việt font OK** (FONT-A: `ạ ả ấ ầ ẩ ẫ ậ`; FONT-B: `ơ ư ă â đ Đ ê ô` — cả hai hiển thị chuẩn)
+- Dedupe: "Dup test" chỉ 1 mục; update "content v2 CHANGED" hiện banner mới cạnh "content v2"
+- **Lock screen banner: CÓ** ✅
+
+### Task 2 — runtime
+- PingBerry python 3.11 + stdlib đã nằm ở `~/berryrelay/` trong Term49 sandbox
+  (`/accounts/1000/appdata/com.example.Term49.gYABgFEqMSpja5S6kL.DWpWmq50/data/berryrelay`)
+- Module audit: đủ 9/10 module cần (sqlite3 thiếu — dùng JSONL)
+
+## Khám phá kiến trúc quan trọng (Blocker E1 — exec policy)
+
+1. **SSH root không exec được binary từ `/tmp`, `/var`, `/apps`** — `Operation not permitted` (EPERM), kể cả `/bin/echo` copy ra `/tmp`. Chỉ binary hệ thống (`/bin`, `/base/usr/bin`) chạy được.
+2. `/base/usr/bin/python3.2` (system python) là **hardened build**: `-c` bị tắt cho euid 0 và **không mở được script** dưới root → không dùng được cho receiver.
+3. **Chỉ Term49 sandbox context exec được binary từ `$HOME` của app** — đúng thiết kế PingBerry → runtime + receiver phải nằm trong `/accounts/1000/appdata/<Term49>/data/berryrelay` và khởi động từ Term49.
+4. **Quan sát an ninh thiết bị (nguyên nhân CHƯA được chứng minh):** 2 lần kết nối SSH chết/dev-mode out xảy ra ngay sau chuỗi thử exec-EPERM từ SSH. Không chạy thử exec từ SSH nữa. Mọi thao tác qua SSH giới hạn ở đọc/ghi file + chạy binary hệ thống.
+5. QNX userland thiếu: `nohup`, `wget`, `head`, `printf` (journal cũ: cả printf) → start.sh dùng `&` thuần; health-check qua HTTP từ PC (không phải từ máy).
 
 ## Trạng thái Task
 
-| Task | Trạng thái | Ghi chú |
+| Task | Trạng thái | Bằng chứng |
 |---|---|---|
-| 0 Git safety | ✅ | repo mới trong `my bb q20`, nền `382b4b4`; .gitignore; chưa có remote — commit local |
-| 1 PPS smoke test | ⏳ chờ thiết bị | script `receiver/notify.py` + checklist `docs/phase0-pps-smoke-test.md`; **Q20 chưa nối USB** (ping 169.254.0.1 fail) |
-| 2 Python runtime | ✅ chuẩn bị | bundle đã clone + checksum + module audit; **sqlite3 thiếu** → dùng JSONL; chưa SCP lên máy |
-| 3 Minimal receiver | ✅ code | `receiver/berryrelay.py` + `notify.py`; đã py_compile + logic test offline; chưa chạy trên QNX |
-| 4 Push test | ⏳ chờ thiết bị | `receiver/test_push.py` (8 case) + checklist `docs/phase0-push-test.md` |
-| 5 Pull fallback | ✅ code | `berryrelay.py pull`; upstream `/recent` **không áp dụng app filter** → receiver tự lọc |
-| 6 Background test | ⏳ chờ thiết bị | ma trận A–K + quy tắc phân biệt nguyên nhân `docs/phase0-background-test.md` |
-| 7 Independent daemon | ⏳ chưa bắt đầu | sau khi Term49 PoC chạy |
-| 8 Security | 📝 ghi nhận | plain HTTP chỉ dữ liệu giả; gate trước dữ liệu thật: HTTPS, filter sender, không OTP, history giới hạn 2MB (đã implement), không public port |
-| 9 Deployment | ✅ code | `scripts/brr.py` (deploy/start/stop/status/pps-test) qua root SSH USB kit |
-| 10 Output | ✅ | files này |
+| 0 Git safety | ✅ | commits chọn lọc, token/config trong `local/` (gitignored) |
+| 1 PPS smoke | ✅ | SSH root: write OK nhưng KHÔNG hiện (2-write message drop) — lesson learned; Term49: hiện đủ |
+| 2 Python runtime | ✅ | Term49 sandbox; 9/10 modules; checksum pin |
+| 3 Minimal receiver | ✅ | chạy thật, log `BerryRelay listening on 0.0.0.0:8080` |
+| 4 Push test | ✅ HTTP-level | 10/10; visual: 6/6 mục đúng, VI font OK |
+| 5 Pull fallback | ✅ code | `pull` command; upstream `/recent` không lọc app → receiver tự lọc. **Chưa test với Android sender thật** |
+| 6 Background | 🔶 A xong | A (Term49 foreground) = trạng thái hiện tại, hoạt động. B–K chưa chạy |
+| 7 Independent daemon | ⏳ | sau Task 6 |
+| 8 Security | 🔶 | plain HTTP dữ liệu giả trên LAN nhà; gate trước dữ liệu thật còn HTTPS+filter+no-OTP |
+| 9 Deployment | ✅ đã fix | deploy qua tar-over-SSH vào sandbox; start.sh tự sửa env; brr.py cập nhật path |
+| 10 Output | ✅ | file này |
 
-## Blockers / cần thiết bị
+## Cần chủ máy làm tiếp (khi rảnh)
 
-1. **Q20 chưa nối USB** — mọi test device-side (Task 1, 4–6) chờ kết nối.
-2. `scripts/brr.py` có biến `PY` (đường dẫn python trên máy) là placeholder —
-   cập nhật sau khi SCP runtime vào `/var/berryrelay-py` (Task 2 deploy).
-3. Token tạo khi setup: `python -c "import secrets;print(secrets.token_urlsafe(32))"`
-   → lưu `local/berryrelay-config.json` (gitignored).
+1. **Task 6 B–K**: giảm dần "sự hỗ trợ" — minimize Term49 (B), khóa 1 phút (C), 15 phút (D), 60 phút (E); mỗi lần nói tôi bắn test. Sau đó test Wi-Fi reconnect (J), Android hotspot (K).
+2. Cấu hình Android sender (Task 4C): webhook `http://192.168.1.165:8080/notify` + header `Authorization: Bearer <token>` (token trong `local/berryrelay-token.txt`).
 
-## Bước tiếp theo
+## Blockers mở
 
-1. Nối Q20 USB → `py scripts/brr.py deploy` (runtime + receiver)
-2. Task 1: `pps-test` từ SSH root + lặp trong Term49, điền checklist
-3. Task 4: `test_push.py` từ PC, xác minh bằng mắt trên khóa màn hình
-4. Task 6: chạy ma trận A–K, điền kết quả vào đây
-
-## Kết quả đo (điền khi chạy)
-
-- Task 1 (PPS): chưa chạy
-- Task 4 (push): chưa chạy
-- Task 6 (background): chưa chạy
-- Latency push → banner: chưa đo
+- **B1 (Task 6)**: receiver sống sót bao lâu khi Term49 bị minimize/khóa máy — chưa đo.
+- **B2**: `ps` trên QNX không grep được args → xác nhận process dùng `runtime/pid` + log.
+- **B3**: 2-write PPS message từ shell bị drop — mọi PPS write phải single-write (notify.py đã đúng).
