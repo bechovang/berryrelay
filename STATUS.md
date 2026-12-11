@@ -72,5 +72,6 @@ Một notification từ Android xuất hiện trên Q20 đang khóa màn hình, 
 - **B1 (Task 6)**: ~~receiver sống sót khi Term49 minimize/khóa máy~~ **ĐÃ ĐO: 60' PASS, 5/5 probe, pps_errors 0** (21:18–22:19). Visual 5-banner còn chờ chủ máy đếm.
 - **B2**: `ps` trên QNX không grep được args → xác nhận process dùng `runtime/pid` + log. **Lưu ý mới: pid file có thể chứa PID của process đã chết (start.sh ghi đè mỗi lần) — kill theo pid file không đáng tin khi có nhiều lần start lỗi.**
 - **B3**: 2-write PPS message từ shell bị drop — mọi PPS write phải single-write (notify.py đã đúng).
-- **B4**: port <1024 không bind được cho uid app trong sandbox (EPERM) → HTTPS chạy trên **8443**.
+- **B4**: port <1024 không bind được cho uid app trong sandbox (EPERM); port 8443 đụng web service nội bộ của QNX (BLACKBERRY-A79A, xác minh bằng response 404 + netstat) → HTTPS chạy trên **8444**. Bài học: kiểm `netstat -an` trước khi chọn port.
+- **B6**: restart receiver — pid file có thể chứa PID chết; kill đáng tin nhất qua `pidin arg | grep berryrelay.py` tìm PID thật rồi `kill <pid>` (từ Term49 cùng uid hoặc SSH shell builtin kill).
 - **B5 (đã giải quyết)**: upstream Android đổi từ notification-relay-webhook sang **Message487 v1.2.1** (Play Protect hard-block app cũ). Receiver đã hỗ trợ cả 2 schema + ACK contract; HTTPS thật đã chạy: `https://berryrelay.phucnn.io.vn:8443` (LE cert DNS-01 qua Cloudflare CLI `cf` + lego). Xem docs/test-results.md.

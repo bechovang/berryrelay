@@ -81,3 +81,18 @@ Python-as-production; visual count 5 banner do chủ máy xác nhận (đang ch�
 - Visual endurance count 5 banner (chủ máy)
 - Task 7: daemon độc lập khỏi interactive shell
 - Hotspot topology (K)
+
+## Phase 0.2 — real-world validation (12/12/2026)
+
+| Test | Kết quả | Bằng chứng |
+|---|---|---|
+| Gmail E2E thật | PASS (sau 3 lớp fix: Message487 listener reconnect → port 8443 bị service QNX chiếm → chuyển 8444) | counters +1, last package=com.google.android.gm, app=Gmail |
+| Outbox + recovery | PASS | pending events tự retry qua port mới; accepted chỉ +1 (dedupe event_id, không banner trùng) |
+| Formatting "App · title" | PASS (Gmail xác nhận; Zalo/Messenger chờ tin thật) | offline FORMAT_OK 6/6 + banner chủ máy xác nhận Gmail |
+| PPS icon theo app nguồn | KHÔNG LÀM | không có tài liệu công khai xác nhận support — xem test-results trước |
+| Cert renew script | script OK (--check: còn 89 ngày) | deploy path sẽ chứng minh ở lần renew đầu |
+
+### Sự cố & nguyên nhân (đúng quy trình không suy diễn)
+1. Gmail không tới receiver → Message487 Notification Listener chưa kết nối; Reconnect listener giải quyết. Receiver counters bất biến chứng minh phía Q20 trong sạch.
+2. Không start được receiver mới → stale PID + old-instance giữ fcntl lock + port 8443 đụng service QNX. Fix: kill PID thật qua pidin, chuyển port 8444.
+3. USB NIC rớt nhiều lần khi cắm 2 điện thoại — dùng Wi-Fi URL cho test trên Redmi, USB chỉ deploy.

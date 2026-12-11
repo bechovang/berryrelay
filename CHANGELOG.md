@@ -1,5 +1,16 @@
 # BerryRelay — CHANGELOG
 
+## 0.2.2-e2e-gmail — 2026-12-12
+
+- Gmail E2E PASS: root cause phía sender (Message487 listener reconnect);
+  phía Q20 loại trừ bằng counters bất biến.
+- Port 8443 đụng web service nội bộ QNX (BLACKBERRY-A79A) → receiver chuyển
+  8444; URL mới https://berryrelay.phucnn.io.vn:8444/notify.
+- Outbox Message487 + retry thực địa PASS: pending events deliver qua port
+  mới, dedupe event_id không sinh banner trùng.
+- Kill receiver đáng tin: pidin arg -> kill <pid> (pid file không đáng tin).
+- STATUS/test-results cập nhật chi tiết.
+
 ## 0.2.1-formatting — 2026-12-11 (đêm, sau d79d8f4)
 
 - Gmail E2E hoạt động sau khi Reconnect Notification Listener của Message487
