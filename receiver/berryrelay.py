@@ -185,18 +185,23 @@ class RelayState:
 # ------------------------------------------------------------- sanitizing --
 
 FIELDS_ALIASES = {
-    "package": ("package", "packageName"),
-    "app": ("app", "appName"),
+    "package": ("package", "packageName", "source"),
+    "app": ("app", "appName", "source_name"),
     "title": ("title",),
     "text": ("text",),
     "big_text": ("big_text", "bigText"),
-    "key": ("key", "notificationKey"),
-    "post_time": ("post_time", "postedAt"),
+    "key": ("key", "notificationKey", "event_id"),
+    "post_time": ("post_time", "postedAt", "occurred_at"),
 }
 
 
 def sanitize(payload):
-    """Only known fields, strings only, no target/* passthrough."""
+    """Only known fields, strings only, no target/* passthrough.
+
+    Supports both schemas:
+    - cobanov/notification-relay-webhook (package/app/title/text/key...)
+    - Message487 (source/source_name/event_id/occurred_at/message_type)
+    """
     if not isinstance(payload, dict):
         return None
     ev = {}
@@ -207,6 +212,8 @@ def sanitize(payload):
                 v = payload[a]
                 break
         ev[out] = str(v) if v is not None else ""
+    mt = payload.get("message_type")
+    ev["message_type"] = mt if isinstance(mt, str) else ""
     return ev
 
 
@@ -301,12 +308,22 @@ class Handler(BaseHTTPRequestHandler):
                 self.state.counters["rejected"] += 1
             self._json(400, {"error": "bad_payload"})
             return
+        is_m487 = bool(ev["key"]) and ev["message_type"] != ""
+        if ev["message_type"] == "sms":
+            # giai đoạn thử nghiệm: không forward SMS — 400 = rejected
+            # (không tự retry), app ghi vào journal để chủ máy xem
+            self._json(400, {"error": "sms_not_forwarded"})
+            return
         try:
             status, itemid = self.state.accept(ev)
         except OSError as e:
             self._json(500, {"error": "pps_failed"})   # NOT 2xx
             return
-        if status == "duplicate":
+        if is_m487:
+            # Message487 ACK contract: duplicate đã-accepted cũng phải
+            # nhận cùng ACK thành công, tránh retry vô hạn
+            self._json(200, {"status": "accepted", "event_id": ev["key"]})
+        elif status == "duplicate":
             self._json(200, {"status": "duplicate"})
         elif status == "filtered":
             self._json(200, {"status": "filtered"})
@@ -396,6 +413,12 @@ def cmd_serve(cfg):
     print("BerryRelay listening on %s:%d (pull=%s)" % (
         cfg["bind_ip"], cfg["port"], "on" if ap.get("host") else "off"),
         flush=True)
+    if cfg.get("tls_cert") and cfg.get("tls_key"):
+        import ssl
+        ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        ctx.load_cert_chain(cfg["tls_cert"], cfg["tls_key"])
+        srv.socket = ctx.wrap_socket(srv.socket, server_side=True)
+        print("TLS enabled on :%d" % cfg["port"], flush=True)
     try:
         srv.serve_forever(poll_interval=2)
     except KeyboardInterrupt:

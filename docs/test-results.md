@@ -1,51 +1,83 @@
 # BerryRelay — Test results (thực tế trên thiết bị)
 
-Cập nhật: 2026-12-11 đêm. Baseline commit `8266cc6`, phase 0.1.
+Cập nhật: 2026-12-11 ~22:45. Phase 0.1 — upstream Android đổi sang Message487.
 
-## Phase 0 (11/12/2026, đã commit 8266cc6)
+## Phase 0 (commit 8266cc6)
 
 | Test | Kết quả | Bằng chứng |
 |---|---|---|
-| HTTP push cases | **10/10 PASS** | test_push.py: EN, VI, dup collapse, update-new-banner, 400/401/413, hostile-fields |
-| Visual Notification Center | **6/6 đúng** | chủ máy xác nhận; VI font PASS (FONT-A/B chẩn đoán riêng) |
-| Lock-screen banner | **PASS** | chủ máy xác nhận khi khóa |
-| Dedupe persistence | PASS | case1-en duplicate sau restart probe (state.json) |
-| Latency | ~191ms HTTP RTT | LAN Wi-Fi |
-| Receiver uptime lúc đó | 487–563s | /health |
+| HTTP push cases | **10/10 PASS** | test_push.py |
+| Visual Notification Center | **6/6 đúng**, VI font PASS | chủ máy xác nhận |
+| Lock-screen banner | **PASS** | chủ máy xác nhận |
+| Dedupe persistence | PASS | state.json sống qua restart |
 
-## Phase 0.1 — endurance + network recovery (đang chạy)
+## Phase 0.1 — endurance (Q20 khóa + Term49 minimized suốt 60')
 
-Q20 **khóa màn hình**, Term49 **minimized** suốt test (cấu hình khó nhất):
-| Probe | HTTP | Latency | pps_errors | Ghi chú |
-|---|---|---|---|---|
-| 1min (21:18) | 200 accepted | (script v1 crash sau khi gửi — delivery vẫn OK, counters +1) | 0 | probe này chứng minh state sau minimize+lock |
-| 5min (21:24) | 200 accepted | 253ms | 0 | receiver uptime 867s |
-| 15min (21:34) | (đang chờ) | | | |
-| 30min (21:49) | (đang chờ) | | | |
-| 60min (22:19) | (đang chờ) | | | |
+| Probe | HTTP | Latency | pps_errors |
+|---|---|---|---|
+| 1' | 200 accepted | (v1 crash đọc response, delivery OK) | 0 |
+| 5' | 200 accepted | 253ms | 0 |
+| 15' | 200 accepted | 219ms | 0 |
+| 30' | 200 accepted | 228ms | 0 |
+| 60' | 200 accepted | 221ms, uptime 4167s | 0 |
 
-Visual verification (đếm 5 banner "Endurance ...") sẽ do chủ máy thực hiện
-một lần sau probe cuối — HTTP delivery KHÔNG đồng nghĩa visual PASS.
+**Python process sống ổn định 60'+ trong trạng thái khó nhất** — tín hiệu tốt cho
+Python-as-production; visual count 5 banner do chủ máy xác nhận (đang chờ).
 
-## Task 6 — SSL runtime (đã xác minh)
+## Phase 0.1 — Message487 end-to-end
 
-| Mục | Kết quả | Cách đo |
-|---|---|---|
-| OpenSSL | **3.3.2** | strings trong `_ssl.cpython-311.so` (pull về PC, không exec trên máy) |
-| TLS | **1.2 + 1.3** | cùng cách |
-| HTTPS server phía receiver | khả thi | python stdlib `ssl` wrap `ThreadingHTTPServer` — cần cài cert; chưa test |
-| Certificate validation phía receiver | certifi CA bundle có sẵn trong PingBerry site-packages | |
-| Android sender + self-signed cert | **KHÔNG cần fork** | `network_security_config.xml` tin `system` **+ `user`** certificates → cài CA tự ký vào Android user credentials là đủ |
-| Sender-side redaction | **KHÔNG có** trong upstream v1.0.0 (payload builder cố định, gửi đủ text) | đọc source — nếu cần redact → mới đánh giá fork (theo đúng điều kiện đề ra) |
+### Upstream đổi (quyết định chủ máy)
+- cobanov/notification-relay-webhook bị Google Play Protect hard-block (không
+  có "Install anyway") → thay bằng **Message487 v1.2.1** (MIT, F-Droid,
+  `life.andre.message487`, release APK + SHA256SUMS + VIRUSTOTAL công khai)
+- Pin source: `ref/AndroidMessage487` commit `eab80f37` (tag v1.2.1)
 
-→ Blocker TLS 1.0 cũ (§8.1 báo cáo nghiên cứu) **đã giải quyết** ở mức design:
-Python bundle có TLS hiện đại; ngày cần HTTPS chỉ cần cert + wrap.
-Chưa bật HTTPS vì đang dùng dữ liệu giả (đúng Task 8 phase 0).
+### Audit (source thực tế)
+- Payload: object `schema_version/event_id/device_id/device_code/message_type/
+  occurred_at/source/source_name/title(nullable)/sender/channel_id`
+- ACK contract: HTTP 200 + `{"status":"accepted","event_id":"<cùng id>"}`;
+  duplicate đã-accepted phải trả cùng ACK (tránh retry vô hạn)
+- Retry: 408/425/429/5xx + network lỗi tự retry; outbox persistent; journal
+- TLS: release APK **chỉ tin system CA** (`base-config cleartextTrafficPermitted=false`,
+  không user anchors, không self-signed option); debug build chỉ cho HTTP tới
+  10.0.2.2/localhost → **HTTPS với cert hệ thống là đường duy nhất**
 
-## Chưa test (hàng chờ)
+### Receiver thay đổi (không viết lại)
+- `sanitize()` nhận cả 2 schema (source→package, source_name→app,
+  event_id→key dedupe, occurred_at→post_time)
+- ACK đúng contract Message487; SMS bị **400 `sms_not_forwarded`** phía receiver
+- TLS opt-in qua config (`tls_cert`/`tls_key`), vẫn giữ HTTP cho test nội bộ
 
-- Pull fallback thực địa với Android local server (`GET /recent` + whitelist + dedupe chung)
-- Android hotspot topology (K)
-- Resource usage A/B (Task 5)
-- Independent daemon khỏi interactive shell (Task 7 — sau endurance)
-- Visual endurance count (sau probe 60')
+### HTTPS infra
+- Domain: `berryrelay.phucnn.io.vn` → A `192.168.1.165` (DNS-only, Cloudflare API
+  qua CLI chính thức `cf` v0.15; dry-run trước khi create; không đụng records khác)
+- Cert: Let's Encrypt DNS-01 (lego v5.10 + `CLOUDFLARE_DNS_API_TOKEN`), CN đúng,
+  hạn tới 11/03/2027; **không mở port, không public Q20** (A record chỉ có ý nghĩa LAN)
+- Port 8443 (port <1024 bị chặn bind cho uid app trong sandbox — EPERM đã chẩn đoán)
+
+### Kết quả
+| Test | Kết quả |
+|---|---|
+| HTTPS cert verify (curl không -k) | PASS |
+| Synthetic ACK: notif / dup / test(null title) / sms-400 | **4/4 PASS** |
+| Message487 test event từ Redmi → Q20 | **PASS** — `package: life.andre.message487` trong /health |
+| Visual banner | **PASS** |
+| **Lock screen banner (HTTPS era)** | **PASS** |
+| Token rotation | ✅ (cũ lộ trong hội thoại) — config trong `local/`, không commit |
+
+## SSL runtime (Task 6 cũ)
+
+| Mục | Kết quả |
+|---|---|
+| Python bundle OpenSSL | 3.3.2, TLS 1.2 + 1.3 |
+| HTTPS server | ĐANG CHẠY THẬT trên :8443 (LE cert) |
+| Android app + cert tự ký | không cần nữa — dùng LE cert thật |
+
+## Chưa test / hàng chờ
+
+- Message487 retry/outbox thực địa: tắt Wi-Fi Android giữa chừng → event vào outbox → khôi phục
+- Gia hạn cert tự động (90 ngày): lego renew trên PC + scp + restart Term49 (script hóa sau)
+- Task 5: đo resource A/B
+- Visual endurance count 5 banner (chủ máy)
+- Task 7: daemon độc lập khỏi interactive shell
+- Hotspot topology (K)

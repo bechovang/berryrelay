@@ -1,5 +1,31 @@
 # BerryRelay — CHANGELOG
 
+## 0.2.0-phase0.1 — 2026-12-11 (đêm)
+
+**Upstream Android → Message487 v1.2.1 + HTTPS thật end-to-end (banner lock screen PASS).**
+
+- Quyết định chủ máy: bỏ cobanov/notification-relay-webhook (Play Protect
+  hard-block, không Install anyway) → Message487 v1.2.1 (MIT, F-Droid,
+  life.andre.message487). Source pin `ref/AndroidMessage487` @ eab80f37.
+- Audit source: payload schema (event_id/source/source_name/message_type...),
+  ACK contract HTTP 200 + {"status":"accepted","event_id":...}, retry
+  408/425/429/5xx, outbox persistent, release APK chỉ tin system CA.
+- receiver/berryrelay.py: sanitize() hỗ trợ 2 schema (M487 + legacy webhook),
+  ACK đúng contract (duplicate vẫn ACK accepted), SMS → 400 sms_not_forwarded
+  phía receiver, TLS opt-in (tls_cert/tls_key).
+- HTTPS: berryrelay.phucnn.io.vn → A 192.168.1.165 (DNS-only) qua Cloudflare
+  CLI chính thức `cf` v0.15 (đã xác minh publisher/repo trước khi cài;
+  dry-run trước khi create record); cert Let's Encrypt DNS-01 bằng lego
+  v5.10 + CLOUDFLARE_DNS_API_TOKEN; hạn 11/03/2027; không mở port Internet.
+- Port 8443 (uid app không bind được port <1024 — EPERM đã chẩn đoán).
+- Token rotate (cũ lộ trong hội thoại); config trong local/ (gitignored).
+- Endurance 60' (khóa máy + Term49 minimized): 5/5 probe PASS, latency
+  219–253ms, pps_errors 0, receiver uptime 4167s không reset.
+- E2E: Message487 test event từ Redmi Note 13 Pro → Q20 trực tiếp qua HTTPS;
+  ACK 4/4 synthetic; visual banner + lock screen PASS (chủ máy xác nhận).
+- Infra phụ: Cloudflare CLI `cf` cài global; lego v5.10 trong runtime/lego-bin
+  (gitignored qua runtime/).
+
 ## 0.1.1-phase0 — 2026-12-11 (đêm)
 
 **KPI Phase 0 ĐẠT: notification hiện trên Q20 khóa màn hình (PC giả lập sender).**
