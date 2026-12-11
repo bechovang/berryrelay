@@ -1,5 +1,25 @@
 # BerryRelay — CHANGELOG
 
+## 0.2.1-formatting — 2026-12-11 (đêm, sau d79d8f4)
+
+- Gmail E2E hoạt động sau khi Reconnect Notification Listener của Message487
+  (nguyên nhân gốc phía sender — receiver counters không đổi, đã loại trừ).
+- Notification formatting (feedback: banner chỉ hiện "tôi: sssss" thiếu tên app):
+  - title hiển thị = "<AppName> · <title gốc>", fallback mapping
+    (Gmail/Zalo/Messenger/Telegram/Messages/Facebook/WhatsApp) khi thiếu source_name
+  - không lặp prefix nếu title đã chứa tên app; title/text rỗng có fallback an toàn
+  - **dedupe identity giữ nguyên ev gốc** (event_id + content_hash) — title
+    format không tham gia dedupe
+  - Unicode/emoji: test offline 6/6 (FORMAT_OK)
+- PPS icon theo app nguồn: nghiên cứu — chưa có tài liệu công khai xác nhận
+  /pps/services/notify/control hỗ trợ icon riêng → không làm (hàng chờ:
+  thử nghiệm thêm attribute icon, PPS thường bỏ qua attribute lạ).
+- scripts/renew-cert.py: renewal threshold 30 ngày, backup 1 generation trên
+  máy, rollback, --check/--force; cert hiện còn 89 ngày.
+- docs/daemon-research.md: 3 cơ chế nền BB10, bằng chứng measured
+  (Term49 minimized sống ≥67'), recipe headless (bbport/SignalBerry),
+  unknown cần test (đóng Term49 hoàn toàn, reboot).
+
 ## 0.2.0-phase0.1 — 2026-12-11 (đêm)
 
 **Upstream Android → Message487 v1.2.1 + HTTPS thật end-to-end (banner lock screen PASS).**

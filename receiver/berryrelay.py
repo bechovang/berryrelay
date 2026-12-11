@@ -139,8 +139,6 @@ class RelayState:
             return "filtered", None
         k = self.event_key(ev)
         ch = self.content_hash(ev)
-        subtitle = ev["big_text"] or ev["text"]
-        title = ev["title"] or ev["app"]
         itemid = None
         with self.lock:
             prev = self.keys.get(k)
@@ -149,7 +147,9 @@ class RelayState:
                 self._save()
                 return "duplicate", None
             try:
-                itemid = notify.send_notification(title, subtitle, dedupe_key=k)
+                disp_title, disp_subtitle = format_title_subtitle(ev)
+                itemid = notify.send_notification(disp_title, disp_subtitle,
+                                                  dedupe_key=k)
             except OSError as e:
                 self.counters["pps_errors"] += 1
                 self._save()
@@ -180,6 +180,39 @@ class RelayState:
 
     def _rotate(self, path):
         os.replace(path, path + ".1")
+
+
+# Display-name fallback khi Message487 không gửi source_name
+APP_NAMES = {
+    "com.google.android.gm": "Gmail",
+    "com.zing.zalo": "Zalo",
+    "com.facebook.orca": "Messenger",
+    "com.facebook.katana": "Facebook",
+    "org.telegram.messenger": "Telegram",
+    "com.google.android.apps.messaging": "Messages",
+    "com.whatsapp": "WhatsApp",
+}
+
+
+def format_title_subtitle(ev):
+    """Display formatting ONLY — dedupe identity (content_hash) dùng
+    ev gốc, không dùng title đã format.
+
+    title   = "<AppName> · <original_title>"   (bỏ prefix nếu trùng app)
+    subtitle= original big_text/text
+    """
+    app = ev["app"] or APP_NAMES.get(ev["package"], ev["package"] or "")
+    title = (ev["title"] or "").strip()
+    subtitle = (ev["big_text"] or ev["text"] or "").strip()
+    if app:
+        if not title:
+            title = app
+        elif title.lower() != app.lower() and \
+                not title.lower().startswith(app.lower() + " ·"):
+            title = f"{app} · {title}"
+    elif not title:
+        title = "Notification"
+    return title, subtitle
 
 
 # ------------------------------------------------------------- sanitizing --
