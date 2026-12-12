@@ -1,5 +1,18 @@
 # BerryRelay — CHANGELOG
 
+## 0.2.5-sd-music — 2026-12-13 (đêm)
+
+- microSD 60GB format FAT32 Q20SD (guiformat ridgecrop; Windows format từ
+  chối FAT32 >32GB) + copy 336 files / 19.18 GB nhạc (AyuGram + Windows
+  Music, gộp chung music/), MD5 5/5 MATCH, safe eject.
+- Cài 3 app: Notepad Plus, Berry Explorer (store link chính chủ
+  myblackberry.ru), NoteVault (APK manual).
+- NoteVault không gõ được tiếng Việt (Android runtime không dùng IMF) →
+  mở issue #1 + PR #2 upstream (VietnameseTelex engine, 14/14 codepoint
+  tests: đ/â/ă/ê/ô/ơ/ư + 5 tone, j-nặng trên p/t/c/ch, âm chính placement).
+- BBTunnel/Tailscale research: khả thi 100% cho "notification ngoài LAN",
+  kế hoạch chi tiết tại q20-toolkit docs/tunnel-plan.md — chưa kích hoạt.
+
 ## 0.2.4-env — 2026-12-13
 
 - Môi trường Q20: +9 app (InstallNet), SUD-python channel gãy trong SSH

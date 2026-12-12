@@ -109,3 +109,16 @@ Một notification từ Android xuất hiện trên Q20 đang khóa màn hình, 
 - Debloat 12/12: 0/6 gỡ được (permanent + android-app unsupported) — legacy,
   chờ quyết định firmware rebuild của chủ máy (~49 MB).
 - OctoBBTools: research-only, không cài (system patch elements).
+
+## SD card + nhạc + app curation (13/12/2026 đêm)
+
+- microSD 60GB format FAT32 (Windows format >32GB từ chối → guiformat
+  ridgecrop chính chủ), label Q20SD, 58.2GB usable.
+- Nhạc: copy 336 files / 19.18 GB (AyuGram Desktop + Windows Music, gộp
+  chung music/), MD5 mẫu 5/5 MATCH, flush + safe eject. Đã lắp vào Q20.
+- Cài thêm: Notepad Plus 2.3.5, Berry Explorer 0.2.0-b91 (link chính chủ
+  myblackberry.ru store), NoteVault 3.1.5 (APK manual).
+- NoteVault gõ tiếng Việt: Android app không dùng IMF → mở issue #1 + PR #2
+  upstream (VietnameseTelex engine 14/14 tests) — chờ dev merge.
+- BBTunnel/Tailscale: research xong, kế hoạch chi tiết tại
+  q20-toolkit docs/tunnel-plan.md — CHƯA kích hoạt.
