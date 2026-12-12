@@ -108,3 +108,14 @@ Python-as-production; visual count 5 banner do chủ máy xác nhận (đang ch�
 
 Phạm vi outbox: khi Redmi rời LAN nhà, event pending trong Message487 đến khi
 quay lại Wi-Fi nhà — đúng thiết kế (không public port).
+
+### Rule MB Bank — kết luận cuối (12/12, sau 2 lần chốt lại)
+
+| Event MB Bank | Kết quả |
+|---|---|
+| Chứa "số dư"/"so du"/"balance" | ✅ accepted → banner |
+| Còn lại (GD, trừ tiền, quảng cáo...) | ❌ 400 `bank_blocked` |
+
+Offline test MB_BALANCE_ONLY_OK. Live verify lần 0.2.3 đầu: biến động 400 /
+số dư accepted — đã chạy trên thiết bị. Bản 0.2.3c (balance-only) cần
+restart Term49 để active — chủ máy chưa xác nhận đã start lại khi check.

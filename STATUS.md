@@ -75,3 +75,17 @@ Một notification từ Android xuất hiện trên Q20 đang khóa màn hình, 
 - **B4**: port <1024 không bind được cho uid app trong sandbox (EPERM); port 8443 đụng web service nội bộ của QNX (BLACKBERRY-A79A, xác minh bằng response 404 + netstat) → HTTPS chạy trên **8444**. Bài học: kiểm `netstat -an` trước khi chọn port.
 - **B6**: restart receiver — pid file có thể chứa PID chết; kill đáng tin nhất qua `pidin arg | grep berryrelay.py` tìm PID thật rồi `kill <pid>` (từ Term49 cùng uid hoặc SSH shell builtin kill).
 - **B5 (đã giải quyết)**: upstream Android đổi từ notification-relay-webhook sang **Message487 v1.2.1** (Play Protect hard-block app cũ). Receiver đã hỗ trợ cả 2 schema + ACK contract; HTTPS thật đã chạy: `https://berryrelay.phucnn.io.vn:8443` (LE cert DNS-01 qua Cloudflare CLI `cf` + lego). Xem docs/test-results.md.
+
+## Phase 0.2.3 (12/12/2026) — bank deny-list + clarifications
+
+- **Outbox giải thích "ra ngoài không nhận"**: Redmi rời LAN nhà → domain trỏ
+  IP nội bộ → event pending trong Message487 đến khi về Wi-Fi nhà. Đúng thiết
+  kế (không public port). Receiver Q20 sống 24.5h không restart.
+- **MB Bank — 3 lần đổi rule trong ngày, kết luận cuối (chủ máy xác nhận):
+  MB Bank (com.mbmobile) chỉ được qua notification CHỨA "số dư"/"so du"/
+  "balance"; mọi notification khác → 400 bank_blocked.** MoMo cho qua hoàn
+  toàn. Các ngân hàng khác: chặn như MB.
+- Đã deploy + offline test PASS. **Cần chủ máy ./start.sh trong Term49 để
+  receiver mới chạy (khi check lần cuối receiver chưa lên).**
+- Bài học: chỉ định rule bằng lời ngắn dễ mơ hồ ("mb cho mà" vs "mb ko cho
+  toàn bộ") — rule ngân hàng nên liệt kê dạng bảng trước khi deploy.

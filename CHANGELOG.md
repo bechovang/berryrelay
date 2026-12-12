@@ -1,5 +1,13 @@
 # BerryRelay — CHANGELOG
 
+## 0.2.3-final — 2026-12-12
+
+- Chốt rule MB Bank (chủ máy): chỉ báo số dư qua ("mb ko cho toàn bộ") —
+  revert 0.2.3b. BANK_PACKAGES đầy đủ + balance exception, offline
+  MB_BALANCE_ONLY_OK, đã deploy. Restart Term49 còn chờ chủ máy xác nhận.
+- Ghi nhận outbox là cơ chế đúng cho Redmi rời LAN (không public port).
+- Bài học: rule trừu tượng dạng lời nói nên bảng hóa trước khi deploy.
+
 ## 0.2.3-bank-denylist — 2026-12-12
 
 - Phát hiện sự cố "ra ngoài không nhận": Redmi rời LAN nhà → domain trỏ IP
