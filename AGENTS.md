@@ -28,6 +28,10 @@ Q20 Term49 sandbox: ~/berryrelay/berryrelay.py :8444 TLS
   cũng phải ACK accepted (không sẽ retry vô hạn).
 - Receiver hỗ trợ cả schema Message487 lẫn schema webhook cũ (cobanov).
 - SMS (`message_type=="sms"`) bị receiver trả **400** — hard-block có chủ ý.
+- App ngân hàng (`BANK_PACKAGES` trong berryrelay.py) cũng trả **400
+  `bank_blocked`**, NGOẠI LỆ notification chứa "số dư"/"balance" được
+  forward (match in-RAM, không log). Sửa danh sách = edit BANK_PACKAGES +
+  deploy + restart.
 
 ## Q20 / BB10 — ràng buộc vật lý đã xác minh (KHÔNG đi thử lại)
 
