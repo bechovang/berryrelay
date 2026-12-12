@@ -85,7 +85,9 @@ Một notification từ Android xuất hiện trên Q20 đang khóa màn hình, 
   MB Bank (com.mbmobile) chỉ được qua notification CHỨA "số dư"/"so du"/
   "balance"; mọi notification khác → 400 bank_blocked.** MoMo cho qua hoàn
   toàn. Các ngân hàng khác: chặn như MB.
-- Đã deploy + offline test PASS. **Cần chủ máy ./start.sh trong Term49 để
-  receiver mới chạy (khi check lần cuối receiver chưa lên).**
+- **LIVE-VERIFIED trên thiết bị (23:35): MB thường → 400 bank_blocked
+  (bank_blocked: 2), MB số dư → accepted (accepted: 50).** Receiver đã
+  restart với rule cuối. Banner số dư chờ chủ máy liếc xác nhận (không
+  block phase này).
 - Bài học: chỉ định rule bằng lời ngắn dễ mơ hồ ("mb cho mà" vs "mb ko cho
   toàn bộ") — rule ngân hàng nên liệt kê dạng bảng trước khi deploy.
