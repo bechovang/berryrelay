@@ -206,10 +206,11 @@ APP_NAMES = {
 
 # Deny-list app ngân hàng (người dùng yêu cầu chặn cứng phía receiver).
 # NGOẠI LỆ: notification BÁO SỐ DƯ (match BALANCE_KEYWORDS, xử lý in-memory,
-# không log nội dung) vẫn được forward.
-# com.mbmobile (MB Bank) DO CHỦ MÁY CHỌN CHO QUA HOÀN TOÀN — không nằm list.
+# không log nội dung) vẫn được forward — MB Bank chỉ được qua báo số dư
+# (quyết định chủ máy 12/12: "mb ko cho toàn bộ").
 # MoMo KHÔNG nằm trong list này.
 BANK_PACKAGES = {
+    "com.mbmobile",                       # MB Bank
     "com.vietcombank.mobile", "com.vcb",
     "com.techcombank.mobileapp",
     "com.mobile_bidv", "com.bidv.mobile",
