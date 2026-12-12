@@ -1,5 +1,23 @@
 # BerryRelay — CHANGELOG
 
+## 0.2.3-bank-denylist — 2026-12-12
+
+- Phát hiện sự cố "ra ngoài không nhận": Redmi rời LAN nhà → domain trỏ IP
+  nội bộ, outbox giữ event đến khi về nhà (đúng thiết kế, không lỗi).
+  Q20 receiver sống 24.5h không restart (uptime 88102s).
+- Phát hiện bảo mật: notification MB Bank (com.mbmobile) đã đi qua receiver
+  (Message487 forward app ngân hàng như notification thường).
+- Thêm BANK_PACKAGES deny-list cứng phía receiver (MB/VCB/TCB/BIDV/Vietin/
+  Agribank/VPBank/Sacombank/ACB/TPB/Shinhan/HDB/SeABank...): trả
+  400 {"error":"bank_blocked"} — không tự retry, nằm trong journal app.
+  NGOẠI LỆ theo yêu cầu chủ máy: notification chứa "số dư"/"so du"/
+  "balance" được forward (match trong RAM, không log nội dung). MoMo không
+  thuộc deny-list.
+- Counter mới: bank_blocked. Offline test 5/5; live-on-device test PASS
+  (biến động 400 / số dư accepted, counters xác nhận).
+- Khuyến nghị chủ máy: gỡ app ngân hàng khỏi allowlist Message487 phía
+  Redmi (phòng thủ 2 lớp).
+
 ## 0.2.2-e2e-gmail — 2026-12-12
 
 - Gmail E2E PASS: root cause phía sender (Message487 listener reconnect);

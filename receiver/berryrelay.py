@@ -92,7 +92,7 @@ class RelayState:
         self.lock = threading.Lock()
         self.keys = {}          # dedupe_key -> content hash
         self.counters = {"accepted": 0, "duplicate": 0, "rejected": 0,
-                         "filtered": 0, "pps_errors": 0}
+                         "filtered": 0, "pps_errors": 0, "bank_blocked": 0}
         self.last = None        # last accepted event (sanitized)
         self.started = time.time()
         self._load()
@@ -130,7 +130,17 @@ class RelayState:
 
     def accept(self, ev):
         """Returns (status, itemid): status in
-        accepted | duplicate | filtered."""
+        accepted | duplicate | filtered | bank_blocked."""
+        if ev["package"] in BANK_PACKAGES:
+            # chặn app ngân hàng, ngoại lệ báo số dư (match trong RAM,
+            # không log nội dung)
+            blob = (ev["title"] + " " + ev["text"] + " "
+                    + ev["big_text"]).lower()
+            if not any(k in blob for k in BALANCE_KEYWORDS):
+                with self.lock:
+                    self.counters["bank_blocked"] += 1
+                    self._save()
+                return "bank_blocked", None
         if self.cfg["package_filter"] and \
                 ev["package"] not in self.cfg["package_filter"]:
             with self.lock:
@@ -191,7 +201,25 @@ APP_NAMES = {
     "org.telegram.messenger": "Telegram",
     "com.google.android.apps.messaging": "Messages",
     "com.whatsapp": "WhatsApp",
+    "com.mservice.momotransfer.new": "MoMo",
 }
+
+# Deny-list app ngân hàng (người dùng yêu cầu chặn cứng phía receiver).
+# NGOẠI LỆ: notification BÁO SỐ DƯ (match BALANCE_KEYWORDS, xử lý in-memory,
+# không log nội dung) vẫn được forward. MoMo KHÔNG nằm trong list này.
+BANK_PACKAGES = {
+    "com.mbmobile",                       # MB Bank
+    "com.vietcombank.mobile", "com.vcb",
+    "com.techcombank.mobileapp",
+    "com.mobile_bidv", "com.bidv.mobile",
+    "com.vietinbank.ipay",
+    "com.agribank.mbbank", "vn.com.agribank.abmobile",
+    "com.vpbank.mobile", "com.vpbank.epay",
+    "com.sacombank.mobile", "com.acb.banking", "vn.com.acb",
+    "vn.com.tpbank.mobile", "com.shinhan.bank", "com.ocs.vietbank",
+    "com.hdbank", "com.seabank", "vn.com.vietcombank.mobile",
+}
+BALANCE_KEYWORDS = ("số dư", "so du", "balance", "số dư khả dụng")
 
 
 def format_title_subtitle(ev):
@@ -351,6 +379,10 @@ class Handler(BaseHTTPRequestHandler):
             status, itemid = self.state.accept(ev)
         except OSError as e:
             self._json(500, {"error": "pps_failed"})   # NOT 2xx
+            return
+        if status == "bank_blocked":
+            # 400 = rejected (không tự retry); event nằm trong journal app
+            self._json(400, {"error": "bank_blocked"})
             return
         if is_m487:
             # Message487 ACK contract: duplicate đã-accepted cũng phải

@@ -96,3 +96,15 @@ Python-as-production; visual count 5 banner do chủ máy xác nhận (đang ch�
 1. Gmail không tới receiver → Message487 Notification Listener chưa kết nối; Reconnect listener giải quyết. Receiver counters bất biến chứng minh phía Q20 trong sạch.
 2. Không start được receiver mới → stale PID + old-instance giữ fcntl lock + port 8443 đụng service QNX. Fix: kill PID thật qua pidin, chuyển port 8444.
 3. USB NIC rớt nhiều lần khi cắm 2 điện thoại — dùng Wi-Fi URL cho test trên Redmi, USB chỉ deploy.
+
+## Phase 0.2.3 — bank deny-list (12/12/2026)
+
+| Test | Kết quả |
+|---|---|
+| Offline logic (5 case: MB block/balance VN/balance EN/MoMo/VCB) | 5/5 PASS |
+| Live: MB "biến động" qua HTTPS thật | **400 bank_blocked** ✅ |
+| Live: MB "Số dư" qua HTTPS thật | **accepted** ✅ (banner chờ chủ máy xác nhận) |
+| Receiver uptime trước update | 88102s (~24.5h) không restart |
+
+Phạm vi outbox: khi Redmi rời LAN nhà, event pending trong Message487 đến khi
+quay lại Wi-Fi nhà — đúng thiết kế (không public port).
