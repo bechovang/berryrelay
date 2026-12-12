@@ -45,14 +45,18 @@ suy đoán**.
 
 ## 3. Áp dụng cho BerryRelay — trạng thái & kế hoạch
 
-**Hiện tại:** receiver = process con của Term49. Bằng chứng mạnh nhất:
-Term49 minimized + máy khóa → sống ≥67 phút. Đây đã đủ mức "stable enough"
-cho phase này.
+**Hiện tại:** receiver = process con của Term49. Bằng chứng: minimized +
+khóa máy sống ≥67 phút (endurance); **đóng app hoàn toàn = chết ngay
+(đã đo 12/12)**. Ổn định khi chủ máy tuân thủ "minimize, không đóng".
 
 **Kịch bản rủi ro chưa có bằng chứng (test khi chủ máy rảnh, không sửa hệ
 thống):**
-1. **Đóng Term49 hoàn toàn** (không minimize): receiver còn sống? → đo bằng
-   `/health` uptime trước/sau + bắn 1 probe.
+1. **Đóng Term49 hoàn toàn** — ✅ **ĐÃ ĐO (23:53 ngày 12/12): receiver CHẾT.**
+   Bằng chứng: ping Q20 OK (Wi-Fi sống) + curl :8444 connection refused
+   (process chết). Phân loại nguyên nhân #1 (process chết) theo
+   phase0-background-test.md. ⇒ Term49 minimized sống, closed chết —
+   quy tắc vận hành: minimize, không đóng app. Watchdog trong Term49 vô ích
+   (chết cùng nhau). Độc lập hoàn toàn = headless BAR (phase sau).
 2. **Reboot Q20**: receiver không tự chạy (chưa có autostart — cố ý, đúng
    ràng buộc). Autostart sau reboot khả năng duy nhất không đụng boot
    scripts: headless entry BAR (cần build — ngoài phase này) hoặc

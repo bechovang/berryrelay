@@ -91,3 +91,10 @@ Một notification từ Android xuất hiện trên Q20 đang khóa màn hình, 
   block phase này).
 - Bài học: chỉ định rule bằng lời ngắn dễ mơ hồ ("mb cho mà" vs "mb ko cho
   toàn bộ") — rule ngân hàng nên liệt kê dạng bảng trước khi deploy.
+
+- **Đóng-Term49 test (23:53): receiver CHẾT khi Term49 đóng hoàn toàn**
+  (ping OK + connection refused = nguyên nhân #1 process chết). Kết hợp
+  endurance: minimized sống ≥67'. Quy tắc vận hành: **Term49 chỉ minimize,
+  không đóng**. Độc lập hoàn toàn = headless BAR (phase sau, recipe
+  bbport/SignalBerry). Watchdog trong Term49 vô ích.
+- Chờ chủ máy: ./start.sh lại + minimize (không đóng).
