@@ -98,3 +98,14 @@ Một notification từ Android xuất hiện trên Q20 đang khóa màn hình, 
   không đóng**. Độc lập hoàn toàn = headless BAR (phase sau, recipe
   bbport/SignalBerry). Watchdog trong Term49 vô ích.
 - Chờ chủ máy: ./start.sh lại + minimize (không đóng).
+
+## Môi trường Q20 (13/12/2026)
+
+- Đã cài 9 app mới qua InstallNet (Libris, BerryAmp, Clipboard10, HomeB10,
+  HID Forwarder, Screener, Translator, BbXBrowser, Organic Maps) — BerryRelay
+  /health OK sau mỗi lần. Chi tiết: q20-toolkit config/apps.yaml.
+- Kênh SUD-python install gãy trong context SSH (python3.2 từ chối mở
+  script — khác 12/09, chưa rõ nguyên nhân); InstallNet là kênh chính.
+- Debloat 12/12: 0/6 gỡ được (permanent + android-app unsupported) — legacy,
+  chờ quyết định firmware rebuild của chủ máy (~49 MB).
+- OctoBBTools: research-only, không cài (system patch elements).

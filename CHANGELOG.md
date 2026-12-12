@@ -1,5 +1,12 @@
 # BerryRelay — CHANGELOG
 
+## 0.2.4-env — 2026-12-13
+
+- Môi trường Q20: +9 app (InstallNet), SUD-python channel gãy trong SSH
+  context, debloat đóng (0/6, legacy ~49MB chờ quyết định flash của chủ
+  máy). BerryRelay /health OK xuyên suốt các thao tác cài/gỡ.
+- Nhạc 17GB AyuGram: chủ máy chọn bỏ qua (không đủ dung lượng).
+
 ## 0.2.3-final — 2026-12-12
 
 - Chốt rule MB Bank (chủ máy): chỉ báo số dư qua ("mb ko cho toàn bộ") —
