@@ -1,6 +1,26 @@
 # BerryRelay — STATUS
 
-Cập nhật: 2026-12-11 (đêm). Phase 0 — **KPI chính ĐẠT: notification hiện trên Q20 khóa màn hình.**
+Cập nhật: 2026-12-18. Phase 0 — **KPI chính ĐẠT: notification hiện trên Q20 khóa màn hình.**
+
+## Pin Q20 — đo thực tế 17–18/12 (máy chủ xác nhận số % pin)
+
+- Đo 10:12→13:28 (3h16, màn tắt, không mở máy): **mất 5% ≈ 1,5%/giờ ≈ ~36%/ngày**.
+- Receiver sống nguyên khung đo (`uptime_s 12885`, counters bất động,
+  `pps_errors 0`) → **BerryRelay loại trừ khỏi nghi phạm pin** (idle tuyệt đối).
+- Ngữ cảnh: máy tự tắt 17/12 09:33 do **hết pin (2 ngày không sạc)**, không phải crash.
+- Đối chiếu cộng đồng (Reddit/CrackBerry, đã đọc nguyên văn Clean R2 + các
+  thread battery): Q20 khỏe radio-tắt ~2,5–3 ngày standby; 1,5%/giờ với WiFi
+  bật liên tục nằm trong dải bình thường → **không có bằng chứng pin hỏng**.
+- Lưu ý QNX: `pidin time` không tồn tại trên build này; `pidin -p <pid> -F`
+  không có field CPU — đo CPU process phải qua `top` trong Term49.
+- lockScreenTimeout đã về 300 (chủ máy tự chỉnh; trước đó 3600).
+
+## Kế hoạch firmware Clean R2 (PLAN ONLY)
+
+- `q20-toolkit/docs/firmware-clean-flash-plan.md` — nghiên cứu đầy đủ Clean
+  R2 autoloader (Reddit 1m91l7d, đã đọc thread gốc gồm list package removed),
+  backup gates, xung đột với root AutoRoot v4 (Clean R2 remove `sys.appworld`
+  = mất root) — **chưa thực hiện, chờ chủ máy duyệt + điều tra §4/§5**.
 
 ## Mục tiêu hiện tại
 
